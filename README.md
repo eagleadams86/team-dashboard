@@ -574,6 +574,8 @@ date, which is a reporting problem rather than a delivery one. (The demo shows t
 Team Bare Export's trace drops away at the end and its export is the oldest.) The *word* under
 the trace does not make that mistake: the comparison stops where that team's own export stops.
 
+Columns of one kind are one width: every plain figure column the same, the two traced columns the same, and the team name takes what is left. A long team name wraps onto a second line rather than squeezing the figures.
+
 ### Which Way Each Figure Is Moving
 
 Added December 2026, to make the table answer *which teams are improving and which are falling

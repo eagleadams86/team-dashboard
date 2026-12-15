@@ -61,6 +61,16 @@ better/worse/steady mark with a real dead band; he said build it.
   between `.trend-num` and `.trend-word` only, and hangs 10px into its cell's left padding
   (a negative margin comes off min-content). `nowrap` across the line was 1090px. Rows are
   `vertical-align: top` in this table so one-line and two-line cells share a first line.
+- **COLUMNS OF ONE KIND ARE ONE WIDTH (same day, Charles: "let's distribute the columns more
+  consistently").** `th.col-fig` 6.5rem, `th.col-spark` 10.5rem, `th.col-date` 7.5rem — a
+  PREFERENCE under automatic layout, so they give way at a narrow window. **The team name wraps to
+  pay for it** (it was `nowrap`; his real names held 400px), with three floors: 10rem, 13rem from
+  1200px, 16rem from 1500px. Measured with fifty-character names: at the full 1428px table every
+  figure column is 102px (the width `+24 pts worse` needs on one line), both traced columns 168px,
+  names two lines. Min-content at 1100 is 1015px against 1028px. **Cost, sample data:** the header
+  is two lines at 1512 (was one) and three at 1265 (was two), because a heading no longer sets its
+  own column's width. Do not raise the 16rem floor's breakpoint below 1500 — at 1450 it left
+  `85TH CYCLE TIME` a third line.
 - **THE DEMO MOVES, both ways** — `drift` on a profile adds days to a draw and never consumes one,
   so undrifted teams are byte-identical. Team Support Desk `{ since: 6, days: 3 }` reads `worse`
   on cycle and lead and is listed first; Team Bare Export `{ until: 7, days: 6 }` reads `better`.

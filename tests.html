@@ -413,7 +413,7 @@ function ok(cond, name, msg) { record(!!cond, name, msg); }
    The plot areas as wells, the tile rows as cards (2026-10-31, theme pack rule
    21) took it from 4495 to 4542. The 2026-11-10 review (figures, boundaries, on
    screen, keyboard) took it from 4584 to 4659. The All Teams trend readings
-   (2026-12-15) took it to 4719. */
+   (2026-12-15) took it to 4719, and the even column widths the same day to 4723. */
 const EXPECTED = 4700;
 
 /* HTML comments explain things by naming them — including the very elements
@@ -14960,6 +14960,23 @@ group('ARTs — the grouping, and the boundary it crosses');
        'the train row carries the same line under each of its figures');
     is(win.getComputedStyle(tbl.querySelector('tbody td.figure')).verticalAlign, 'top',
        'every figure in a row sits on the first line, with the readings hanging under them');
+    /* Columns of one kind ask for one width (2026-12-15). The frame is a pixel
+       wide, so the widths themselves are measured outside the suite; what is
+       pinned is that every column says which kind it is, and that the name is
+       the column allowed to give. */
+    const kinds = [...tbl.querySelectorAll('thead th')].map(th =>
+      th.classList.contains('col-fig') ? 'fig' : th.classList.contains('col-spark') ? 'spark'
+        : th.classList.contains('col-date') ? 'date' : 'name');
+    is(kinds.join(','), 'name,fig,spark,fig,fig,spark,fig,fig,fig,fig,date',
+       'every column heading says which kind of column it is');
+    const sheet = [...win.document.querySelectorAll('style')].map(x => x.textContent).join('\n');
+    ok(/#allTeamsTable th\.col-fig \{ width: [\d.]+rem; \}/.test(sheet)
+       && /#allTeamsTable th\.col-spark \{ width: [\d.]+rem; \}/.test(sheet),
+       'each kind has one width, in rem so it follows the type size');
+    is(win.getComputedStyle(tbl.querySelector('tbody td:first-child')).whiteSpace, 'normal',
+       'a long team name wraps rather than taking the width off the figures');
+    is(win.getComputedStyle(tbl.querySelector('tbody td.figure')).whiteSpace, 'nowrap',
+       'and a figure still never breaks');
     ok(/later half of the window/.test(tbl.closest('.card').querySelector('p.hint').textContent)
        && /listed first/.test(tbl.closest('.card').querySelector('p.hint').textContent),
        'the hint over the table says what the line is and names the order nobody chose');

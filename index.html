@@ -2559,6 +2559,58 @@ table.data tr.no-data .trend-line .trend-word { color: inherit; font-weight: inh
    readings hang under them. The team's train, under its name, lines up with
    them for free. */
 #allTeamsTable tbody td, #allTeamsTable tfoot td { vertical-align: top; }
+/* ── Columns of one kind are one width (2026-12-15, Charles: "let's distribute
+   the columns more consistently") ───────────────────────────────────────────
+   Left to itself the table sized every column to its own longest word, so the
+   two percentile columns sat 80px apart, `Aged` took 50px and In progress 150px:
+   nine right edges at nine different intervals, and the readings under them
+   stacked or did not by accident of the heading above.
+
+   THREE KINDS. A plain figure with (or without) a reading under it; a figure
+   with a trace; the date. Every column of a kind asks for the same width, and
+   the team's name takes what is left.
+
+   A PREFERENCE, NOT A FLOOR — the table is still laid out automatically, so at
+   a narrow window these give way toward each column's own min-content exactly
+   as before and the table's min-content is unchanged (the number every column
+   here has been argued at). In `rem`, so they follow the type size.
+
+   6.5rem is what puts `+24 pts worse` on one line: the longest reading the
+   table can print, at `--fs-xs`, less the 10px the line hangs into the padding.
+   10.5rem is the In progress cell — count, 62px trace, delta — which is the
+   wider of the two traced cells; the throughput cell takes the same so the two
+   traces are one width apart from their neighbours. */
+#allTeamsTable th.col-fig { width: 6.5rem; }
+#allTeamsTable th.col-spark { width: 10.5rem; }
+#allTeamsTable th.col-date { width: 7.5rem; }
+/* THE NAME MAY WRAP, AND IT IS WHAT PAYS FOR THE REST. A name was one line
+   whatever its length, so a train of real teams ("Production Guardians -
+   Production Operations Support") held 400px of a 1378px table and the figure
+   columns were squeezed back to nine different widths. Every row is at least two
+   lines tall already — the reading under each figure — so a second line of name
+   costs no height.
+
+   THREE FLOORS, because the layout would otherwise give every figure column its
+   whole 6.5rem first and leave a long name 190px and four lines. 10rem is what
+   the table can afford at a 1100px window (measured: 1015px of min-content
+   against 1028px). From 1200px there is room for 13rem, and from 1500px — the
+   table's full width — for 16rem, which holds a fifty-character name to two
+   lines and leaves the figures 102px each: the width `+24 pts worse` needs to
+   stay on one line. The 16rem floor is NOT used below 1500px: at 1450 it left
+   the figures 95px and `85TH CYCLE TIME` took a third line. */
+#allTeamsTable tbody td:first-child, #allTeamsTable tfoot td:first-child {
+  white-space: normal; min-width: 10rem;
+}
+@media (min-width: 1200px) {
+  #allTeamsTable tbody td:first-child, #allTeamsTable tfoot td:first-child { min-width: 13rem; }
+}
+@media (min-width: 1500px) {
+  #allTeamsTable tbody td:first-child, #allTeamsTable tfoot td:first-child { min-width: 16rem; }
+  /* And the traced columns hold their width here: squeezed 4px, the throughput
+     heading and its dot took a third line. */
+  #allTeamsTable th.col-spark { min-width: 10.5rem; }
+}
+#allTeamsTable button.team-open { text-align: left; }
 /* Printed and in a shared view the trace still means something, so it is not
    hidden — but a 62px graphic in a narrow column is the first thing to give up
    room when the table has to fit a phone. */
@@ -20279,7 +20331,9 @@ function renderAllTeams() {
   const head = '<thead><tr>' + cols.map(c => {
     const aria = sortCol === c
       ? ' aria-sort="' + (view.teamSortDir === 'asc' ? 'ascending' : 'descending') + '"' : '';
-    return '<th scope="col" class="sortable' + (c.text ? '' : ' num') + '"' + aria + '>'
+    /* The column's KIND, for its width — see `.col-fig` in the stylesheet. */
+    const kind = c.text ? '' : c.spark ? ' col-spark' : c.key === 'dataEnd' ? ' col-date' : ' col-fig';
+    return '<th scope="col" class="sortable' + (c.text ? '' : ' num') + kind + '"' + aria + '>'
       + '<span class="th-head">'
       + '<button type="button" data-sort="' + c.key + '" data-desc="' + (c.desc ? '1' : '')
       + '">' + escapeHtml(c.label) + '</button>' + helpBtn(c.help, c.label)
