@@ -12,6 +12,61 @@ conventions the two apps share (chrome, themes, share links, testing); this
 file records what is specific to this repo and what must never regress.
 
 
+## All Teams Reads Trends: The Line Under Each Figure (2026-12-15) — no schema change, DECIDED WITH CHARLES
+
+Charles, with a screenshot of the table: *"i think i want to change this to focus on the trends of
+throughput, lead time, cycle time, defect rate, aged work, and non-discretionary … easier to see at
+a glance which teams are improving or falling off."* Put to him as value + trend + a
+better/worse/steady mark with a real dead band; he said build it.
+
+- **ONE COMPARISON FOR EVERY COLUMN: the later half of the window against the earlier half**
+  (`splitHalves`; an odd count drops the middle period). Each half is read POOLED, the way the
+  column's own figure is — `tailTrend` a percentile over the half's items, `shareTrend` sums over
+  sums, `countTrend` a mean of whole periods. `derive()` returns them as `d.trends`, keyed
+  `throughput, wip, cycle, lead, defects, nonDisc, aged`.
+- **THIS IS THE 2026-09-10 RULE KEPT, NOT REVERSED.** That rule refused cycle time, lead time and
+  the defect rate a per-period TRACE and said the honest answer was "a fit over pooled items". Two
+  pooled halves is that answer. **Still only two traces on the table** (`['trend', 'wip']`, still
+  pinned); the four new readings have a line and no sparkline. Charles was told the first plan's
+  "sparkline in every cell" became this, and why.
+- **"STEADY" IS DECIDED BY THE TEAM'S OWN NOISE (`TREND_Z` = 1.96), NEVER A FIXED PERCENT.** The
+  other half of the 09-10 rule was that the noise is UNEVEN across rows; a fixed dead band repeats
+  it. Counts: difference of means, variance floored at the mean. Shares: two proportions. Aged
+  share: the sample is the ITEMS seen (`started` is passed as arrivals), not the readings.
+  Percentiles: a rank-sum OR the share over the window's own percentile, whichever is surer in the
+  direction the figure moved — **the first draft asked only the second and called a 8 → 30 day
+  move steady**, then the demo showed that same 8 → 30 on Team Long Tail IS noise (its percentile
+  sits on the edge of its tail). Both are pinned. Under `TREND_MIN_ITEMS` (5) a half: no reading.
+- **A STALE EXPORT IS NOT A SLOWDOWN.** Every All Teams row is read as of one shared date, so a
+  team behind on data ends in empty periods. `derive` cuts three index lists at the list's own
+  `dataEnd` — `wholeIdx` (counts), `coveredIdx` (shares, durations), `readIdx` (levels) — and the
+  comparison stops there. The TRACE still runs to the shared date; `sparkCell`/`wipCell` draw it
+  whenever there is a history and print the reading only when there is one.
+- **THE THROUGHPUT AND WIP FIGURES CHANGED DEFINITION.** They were what `linearTrend`'s fitted line
+  moved by end to end (`seriesTrend`, now deleted); they are the half difference, so the table has
+  one definition and not two. `key: 'trend'` still sorts by it and still exports it.
+- **BETTER / WORSE, NEVER UP / DOWN** (`TREND_GOOD`) on the five figures with a good direction;
+  non-discretionary says `up`/`down`; In progress prints its change and no word — it was not on
+  Charles's list. A steady line prints NO number. A change that rounds to nothing is steady.
+- **NO COLOUR**, under "nothing turns a colour unless the reader drew the line": `worse` is bold
+  primary ink, `better` primary, `steady` secondary. A test reads the `.trend-line` rules for any
+  status token.
+- **THE DEFAULT ORDER IS NOW "WORSE ON THE MOST FIGURES FIRST"** (`trendWorseCount`), ties in the
+  picker's order — a reversal of "until they press a heading a team is where they expect it",
+  approved by Charles in the plan, and narrow: a table with nothing getting worse is in exactly
+  the old order. The hint over the table names the order.
+- **`.trend-line` IS STRIPPED FROM COPY AND CSV** (`cellText`), like `.spark-delta`, so every
+  column of the file stays a number; `#allTeamsNote` says so.
+- **WIDTH: 1013px → 1019px min-content, against 1028px at a 1100px window.** The line may break
+  between `.trend-num` and `.trend-word` only, and hangs 10px into its cell's left padding
+  (a negative margin comes off min-content). `nowrap` across the line was 1090px. Rows are
+  `vertical-align: top` in this table so one-line and two-line cells share a first line.
+- **THE DEMO MOVES, both ways** — `drift` on a profile adds days to a draw and never consumes one,
+  so undrifted teams are byte-identical. Team Support Desk `{ since: 6, days: 3 }` reads `worse`
+  on cycle and lead and is listed first; Team Bare Export `{ until: 7, days: 6 }` reads `better`.
+- **NOT BUILT:** a trend in the CSV beyond throughput's; a verdict on In progress; a sparkline for
+  the aged share (it is a census and would be honest — left out for width).
+
 ## The Release Version Is Stamped by the Build (2026-11-05) — no schema change, DECIDED WITH CHARLES
 
 The downloaded single file shows `Version YYYY.MM.DD` at the bottom-right of its footer, in the

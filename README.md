@@ -502,6 +502,10 @@ people actually scan for:
 | **Non-disc. %** | Whose capacity goes on work they had to do? — the [non-discretionary share](#work-mix-what-kind-of-work-finished), and a dash for a team whose export carries no Type of Work |
 | **Data to** | …and whose figures are worth trusting at all |
 
+**Under most of those figures there is a second line — `+3 worse`, `-11 better`, `steady` —
+and it is the point of the table.** See [Which Way Each Figure Is Moving](#which-way-each-figure-is-moving)
+below.
+
 **Throughput trend** and **Data to** carry an ⓘ of their own. They are the two columns that
 exist only here — every other column is a dashboard tile laid on its side, and the tile carries
 the note. Nine circles across one header row costs 360px of a table already tight for width,
@@ -550,9 +554,11 @@ header cell is as wide as its longest word, and that is still *aged*.
 columns can.
 Every other figure here is a snapshot, so a team halfway down a decline reads exactly like a team
 that was always that slow — and the chart above hides it, because one team's slide is another's
-gain. The sparkline is that team's throughput across the window on screen, drawn from the same
-fitted line the chart uses, with the signed figure beside it showing what the line rises or falls
-by end to end. Sort by it to put the steepest fallers on top.
+gain. The sparkline is that team's throughput across the window on screen, and the signed figure
+beside it is **the later half of the window minus the earlier half** — the average count per
+period in each. Sort by it to put the steepest fallers on top. (Until December 2026 the figure was
+what a fitted line moved by from end to end, which could print `-59.4` beside a pace of 32.6: true
+of the line, unreadable about the team.)
 
 The signed figure is a **plain number** — `-1.1`, `+4.3`, `0.0` — so the column survives the trip
 into a spreadsheet as something you can sort and average. It is written with an ordinary hyphen
@@ -565,13 +571,58 @@ teams with identical traces can be delivering at very different rates; Per week 
 magnitude. And check **Data to** before reading a fall as a slowdown: a team whose export
 stopped three weeks ago has a trace that falls away for exactly the same reason it has a stale
 date, which is a reporting problem rather than a delivery one. (The demo shows this on purpose —
-Team Bare Export has both the steepest fall and the oldest export.)
+Team Bare Export's trace drops away at the end and its export is the oldest.) The *word* under
+the trace does not make that mistake: the comparison stops where that team's own export stops.
+
+### Which Way Each Figure Is Moving
+
+Added December 2026, to make the table answer *which teams are improving and which are falling
+off* where it had only answered *where is each team today*. A level cannot say that: the fastest
+team on the page can be the one getting worse.
+
+Six figures carry a line under them — throughput, both percentile times, the average aged share,
+the defect rate and the non-discretionary share:
+
+| The line | What it means |
+|---|---|
+| `+3 worse` / `-11 better` | The figure moved by that much between the two halves of the window, and by more than chance would move it on a team that size |
+| `steady` | The halves were compared and differ by no more than chance. No number is printed, on purpose |
+| `—` | A half held fewer than five items, so nothing was compared |
+
+- **It is one comparison everywhere: the later half of the window against the earlier half.** With
+  an odd number of periods the middle one sits out. Each half is read the way the column itself is
+  — a percentile over every item that finished in that half, a share as a total over a total —
+  never an average of the periods.
+- **"Steady" is decided by each team's own noise, not by a fixed percentage.** A team finishing
+  three items a week has to move a long way before it is called anything else; a team finishing
+  thirty does not. That is deliberate: a fixed threshold would cry wolf on every small team, every
+  week. Team Long Tail in the demo is the example — its 85th percentile sits on the edge of its
+  tail, so it reads 8 days in one half and 30 in the next for no reason at all, and the table
+  calls that steady.
+- **Better and worse, never up and down.** More finished is better; shorter times, a smaller aged
+  share and fewer defects are better. Non-discretionary says `up` or `down`, because no direction
+  of it is good for every team, and In progress states its change without a word.
+- **No colour.** Nothing in this app turns a colour unless you drew the line yourself, and nobody
+  typed these thresholds. `worse` is the one bold word in the table; `better` is in the ordinary
+  ink; `steady` is quieter.
+- **A team behind on its data is compared over the periods it has.** Every row is read as of one
+  shared date, so a stale export ends in empty weeks — and those are left out of the comparison
+  rather than read as a slowdown.
+- **Teams getting worse on the most figures are listed first** until you press a heading to sort.
+  Everyone else stays in the picker's order.
+- **Copy and CSV leave the line out**, so every column of the file is still a number. The
+  throughput change is the one trend figure that is exported.
+
+In the demo, **Team Support Desk** reads `worse` on both of its times — a support queue backing up
+over the last six weeks, on the fastest team in the table — and **Team Bare Export** reads
+`better` on cycle time, a newer team that has settled in.
 
 ### In Progress Carries a Trace Too
 
 Added September 2026. The **In progress** cell reads `9 ⟋ +6.3` — the count, its history across
-the window, and what the fitted line moved by. It is the same trace and the same fit as the
-throughput column, drawn from the same function so the two can never disagree about a team.
+the window, and the change between the two halves of it. It is the same trace and the same
+comparison as the throughput column, through the same function so the two can never disagree
+about a team.
 
 **Read it against Per week rather than on its own.** Cycle time is roughly work in progress
 divided by throughput, so a board filling while the pace stays flat is a cycle time rise that
@@ -1007,8 +1058,8 @@ page rather than a list of names you'd have to open one by one:
 |---|---|
 | **Team Healthy Flow** | The healthy board. Carries issue keys (`KFR-…`), as Team Long Tail does (`HRN-…`), so the charts have something to name their dots with — and the matching project id, so a multi-team paste has somewhere to route them. Short cycle times (p85 ≈ 6 days against a median of 4), four items in flight, none aged, a defect rate around 11%. Its export carries **stage times too**, and they read the healthy way round: about 62% of its measured time is spent building. It sets a **WIP limit of 6 and a 10-day target** and is comfortably inside both. Its work is broken down into **29 features** of a fairly even size — most take between 4 and 14 items — which is the comparison Team Long Tail's are read against. **None of its features is aged** against the demo's 30-day feature threshold either — the same clean reading its items give. It runs on the demo's **14-day company sprint cadence**, as Team Long Tail does, so *Group by* offers **Sprint**. Its export also carries the three [work fields](#work-mix-what-kind-of-work-finished): mostly blank for ServiceNow with the odd incident, so **Where Defects Came From** has both halves, and mostly Discretionary work. The baseline the others read against. |
 | **Team Long Tail** | The board the metrics exist to catch. A long tail, so **p85 lands around 23 to 25 days against a median of 5** — the app's whole argument for reading p85 rather than the average, on one screen. (The demo is dated from the day you load it: the tail shows at the 12-month and All windows on every day, and at the default 3-month window on most days.) Nine items in flight, **six of them past the 14-day ageing threshold** and its oldest well above its own 85% line on the work item age chart, and a defect rate about two and a half times Team Healthy Flow's. Its [stage times](#where-the-time-goes-time-in-stage) then say *why*: **more of its time goes on waiting to be reviewed and tested than on building it**, which no cycle time figure can tell you. Its export has both a *Ready for Code Review* and a *Code Review* column, so it also shows two statuses adding into one stage. It sets **the same limit of 6 and the same 10-day target Team Healthy Flow does** and, wherever its tail shows, keeps neither — which is the point of the pair carrying identical figures. Its **20 features are bigger and far more varied** than Team Healthy Flow's, from 3 items to 26, and take about two and a half times as long end to end — the same finding as its cycle times, said about features. **One of its three in-flight features is past the 30-day feature threshold** the demo sets, so the aged reading holds at both levels while Team Healthy Flow's stays clean. Its export has **no ServiceNow column** — so Where Defects Came From shows its empty face — some bugs with **no Bug Type**, and more **Non-Discretionary** work than Team Healthy Flow. |
-| **Team Bare Export** | A newer team: four months of history, **no created dates, no issue keys, no Status column, no stage times and no features at all**, so the lead-time chart's "add a Created column" face is reachable, the parse report's "no issue key in this paste" note is too, the charts' type-named tooltips have a team that shows them, and the date window has a team it visibly runs past. Its export also **stops nine days before the others**, which is what gives the All Teams view's *Data to* column something to show — it reads slower there than on its own dashboard, and the date is the only thing that says why. It sets **no limit and no target**, which is how every browser starts and the only way the no-line, no-verdict face of those two is reachable. With no keys it has no parent keys either, so it is also the team the feature layer's empty face is reachable from. It runs no sprints, and it is **held out of the aged share**, so the Scorecard's Predictability card reads *across 3 of 4 teams* — the opt-out's face on the demo. It carries none of the three work fields. Also proves each team's data stands on its own. |
-| **Team Support Desk** | The team the [incidents switch](#a-support-teams-incidents) is for. Most of its bugs are **ServiceNow incidents it works for other teams**, and its settings count them as support work — so its defect rate is its own bugs, and the **From ServiceNow** tile states the rest, about two thirds of what it finishes. Short cycle times, a bug-heavy mix, mostly **Non-Discretionary** work, and no train, sprints or stages. On the Scorecard the Quality card says *incidents are support work on 1 of 4 teams*. |
+| **Team Bare Export** | A newer team: four months of history, **no created dates, no issue keys, no Status column, no stage times and no features at all**, so the lead-time chart's "add a Created column" face is reachable, the parse report's "no issue key in this paste" note is too, the charts' type-named tooltips have a team that shows them, and the date window has a team it visibly runs past. Its export also **stops nine days before the others**, which is what gives the All Teams view's *Data to* column something to show — it reads slower there than on its own dashboard, and the date is the only thing that says why. It sets **no limit and no target**, which is how every browser starts and the only way the no-line, no-verdict face of those two is reachable. With no keys it has no parent keys either, so it is also the team the feature layer's empty face is reachable from. It runs no sprints, and it is **held out of the aged share**, so the Scorecard's Predictability card reads *across 3 of 4 teams* — the opt-out's face on the demo. It carries none of the three work fields. Also proves each team's data stands on its own. **It is also the team getting better**: what it finished more than seven weeks ago took six days longer than what it finishes now, so its cycle time reads `better` on All Teams. |
+| **Team Support Desk** | The team the [incidents switch](#a-support-teams-incidents) is for. Most of its bugs are **ServiceNow incidents it works for other teams**, and its settings count them as support work — so its defect rate is its own bugs, and the **From ServiceNow** tile states the rest, about two thirds of what it finishes. Short cycle times, a bug-heavy mix, mostly **Non-Discretionary** work, and no train, sprints or stages. On the Scorecard the Quality card says *incidents are support work on 1 of 4 teams*. **It is also the team getting worse**: for the last six weeks every ticket has taken three days longer, so both of its times read `worse` on All Teams and the default order lists it first. |
 
 Team Healthy Flow and Team Long Tail also arrive with the **project ids their own keys are
 built from** (`KFR` and `HRN`), so [pasting several teams at once](#pasting-several-teams-at-once)

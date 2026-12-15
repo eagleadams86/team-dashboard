@@ -2514,6 +2514,51 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
    the one width where this cell had made the table scroll was bought back by
    using the number that was already the convention. */
 .spark-cell .spark-level { margin-right: 6px; }
+/* ── The line under a figure (2026-12-15) — see trendLine ───────────────────
+   A block, so it is a second line whatever the cell's width. `--fs-xs` is the
+   floor the theme pack sets for secondary text and the size the column headings
+   above these cells are printed at.
+
+   IT MAY BREAK BETWEEN THE NUMBER AND THE WORD, AND NOWHERE ELSE. The first
+   draft was `nowrap` across the whole line, and `+10 pts worse` is wider than
+   the heading over it: the table's min-content went from 953px to 1090px and
+   into a sideways scroll at a 1100px window, the width every column on this
+   table has been argued at since 2026-09-04. Each half is unbreakable and the
+   space between them is not, so the widest thing a line can demand is the word
+   `steady`, and a squeezed column stacks the pair rather than pushing the
+   table off the card.
+
+   AND IT HANGS 10px INTO ITS OWN CELL'S LEFT PADDING, which is the other half
+   of the same sum. `steady` at this size is 43px and the narrowest heading here
+   (`LEAD`, `TIME`) is 27px, so even stacked the word widened four columns and
+   left the table at 1052px against the 1028px a 1100px window gives it. A
+   negative margin comes off a block's min-content contribution, so the word
+   may use the padding the figure above it never does — these cells are
+   right-aligned — and still sits 14px clear of the column to its left.
+   Measured with the demo loaded: 1013px before this line existed, 1019px with
+   it, 1028px available.
+
+   THREE WEIGHTS AND NO COLOUR. `worse` is the one a reader is scanning for, so
+   it is the only bold thing in the body of the table; `better` is in the page's
+   primary ink at an ordinary weight; `steady`, the dash, and every NUMBER on the
+   line recede into the secondary — the figure above is the figure, and this is
+   the reading of it. */
+.trend-line {
+  display: block; margin: 1px 0 0 -10px; white-space: normal;
+  font-size: var(--fs-xs); font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.trend-num, .trend-word { white-space: nowrap; }
+.trend-line.is-none { color: var(--text-muted); }
+.trend-line.is-worse .trend-word { color: var(--text-primary); font-weight: 700; }
+.trend-line.is-better .trend-word { color: var(--text-primary); }
+table.data tr.no-data .trend-line .trend-word { color: inherit; font-weight: inherit; }
+/* Half the cells in a row are two lines now and half are one, and a table cell
+   centres by default — which put `6.7` in Per week half a line below the `6`
+   beside it. Top-aligned, every figure in a row sits on one line and the
+   readings hang under them. The team's train, under its name, lines up with
+   them for free. */
+#allTeamsTable tbody td, #allTeamsTable tfoot td { vertical-align: top; }
 /* Printed and in a shared view the trace still means something, so it is not
    hidden — but a 62px graphic in a narrow column is the first thing to give up
    room when the table has to fit a phone. */
@@ -3124,7 +3169,10 @@ input:is([type="checkbox"], [type="radio"]) { flex: none; width: 1.25rem; height
         <span id="allTeamsExport"></span>
       </div>
       <p class="hint">
-        Press a column heading to sort by it. Press a team's name to open its dashboard.
+        The line under a figure says which way it is moving: the later half of the window
+        against the earlier half. <strong>Steady</strong> means no more than chance would move
+        it on a team that size. Teams getting worse on the most figures are listed first until
+        you press a column heading to sort by it. Press a team's name to open its dashboard.
         Every row is read over the same window and as of the same date, whatever each team's
         own export runs to — the <strong>Data to</strong> column says which teams are behind.
       </p>
@@ -8267,6 +8315,142 @@ function percentileOf(values, p) {
 }
 const CYCLE_PERCENTILE = 85;
 
+/* ── Which way a figure is moving: the later half against the earlier half ───
+   Added 2026-12-15, asked for by Charles of the All Teams table: "focus on the
+   trends … easier to see at a glance which teams are improving or falling off."
+
+   ONE COMPARISON FOR EVERY COLUMN: the periods on screen are cut in two, each
+   half is read the way the window's own figure is read, and the change is the
+   later reading minus the earlier one. With an odd number of periods the middle
+   one sits out, so the halves are always the same length.
+
+   POOLED, LIKE EVERYTHING ELSE HERE. A half's percentile is over every item
+   that finished in that half; a half's share is sums over sums. That is what
+   makes this the answer the 2026-09-10 rule above `throughputTrend` asked for when
+   it refused these columns a per-period trace: "the honest answer is a fit over
+   pooled items, not a line joining per-bucket percentiles". Two pools of a
+   quarter's work each are not a picket fence.
+
+   AND "STEADY" IS DECIDED BY THE TEAM'S OWN NOISE, NOT BY A FIXED PERCENT. The
+   other half of that rule was that the noise is UNEVEN — a figure trustworthy
+   on the busiest row is meaningless on the quietest "with nothing on screen
+   saying which". A fixed dead band of ten percent would repeat exactly that. So
+   each change is weighed against how far chance alone would move it on a sample
+   that size (|z| >= TREND_Z, roughly one false call in twenty), and a quiet
+   team has to move a long way before it is called anything but steady. Below
+   TREND_MIN_ITEMS in either half there is no reading at all.
+
+   Three shapes of figure, three small tests, one threshold:
+     counts per period  — the difference of two means, with the variance floored
+                          at the mean so a short run of identical counts cannot
+                          claim a certainty a count never has;
+     shares             — two proportions against their pooled share;
+     percentiles        — two questions, and either may answer. Have the later
+                          half's items RANKED longer as a body (a rank-sum over
+                          every duration)? Or does more of the later half sit
+                          ABOVE the whole window's percentile? The first sees a
+                          team whose ordinary work has slowed, the second a team
+                          whose ordinary work has not moved while its tail has
+                          lengthened — and the figure in the column is a tail.
+                          The first draft asked only the second, and called the
+                          demo's Team Long Tail steady at 8 days against 30:
+                          fifteen percent of twenty-five items is four, and four
+                          items cannot be sure of anything.
+   The state is 'up', 'down' or 'steady' — a DIRECTION. Whether up is good is the
+   column's business, not the arithmetic's (see TREND_GOOD). */
+const TREND_Z = 1.96;
+const TREND_MIN_ITEMS = 5;
+const TREND_MIN_PERIODS = 2;
+
+function splitHalves(idx) {
+  const h = Math.floor(idx.length / 2);
+  return { h, early: idx.slice(0, h), late: idx.slice(idx.length - h) };
+}
+function trendMove(early, late, z) {
+  const change = late - early;
+  const sure = isFinite(z) && Math.abs(z) >= TREND_Z && change !== 0 && (z > 0) === (change > 0);
+  return { early, late, change, state: sure ? (change > 0 ? 'up' : 'down') : 'steady' };
+}
+/* A series of per-period counts (throughput) or levels (work in progress). */
+function countTrend(series, idx) {
+  if (!Array.isArray(series)) return null;
+  const use = (idx || series.map((_, i) => i)).filter(i => series[i] != null && isFinite(series[i]));
+  const { h, early, late } = splitHalves(use);
+  if (h < 1) return null;
+  const a = early.map(i => series[i]), b = late.map(i => series[i]);
+  const m1 = mean(a), m2 = mean(b);
+  /* One period a side is a difference and not a comparison: it is stated, and
+     it is never called anything but steady. */
+  if (h < TREND_MIN_PERIODS) return trendMove(m1, m2, 0);
+  const v = (xs, m) => Math.max(m, xs.reduce((s, x) => s + (x - m) * (x - m), 0) / (xs.length - 1));
+  const se = Math.sqrt((v(a, m1) + v(b, m2)) / h);
+  return trendMove(m1, m2, se ? (m2 - m1) / se : 0);
+}
+function proportionZ(x1, n1, x2, n2) {
+  const p = (x1 + x2) / (n1 + n2);
+  const se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2));
+  return se ? (x2 / n2 - x1 / n1) / se : 0;
+}
+/* A share: `num[k]` of `den[k]` in each period. `arrivals` is passed for a LEVEL
+   read once per period (aged work over work in progress), where an item open
+   for six weeks is counted at every reading it is open for — the sums are still
+   the pooled share, but the SAMPLE is the items and not the readings, or a long
+   window would call every flicker certain. `arrivals[k]` is how many started in
+   period k. */
+function shareTrend(num, den, idx, arrivals) {
+  const perReading = Array.isArray(arrivals);
+  const use = idx.filter(i => num[i] != null && den[i]);
+  const { h, early, late } = splitHalves(use);
+  if (h < 1) return null;
+  const sum = (xs, at) => at.reduce((s, i) => s + xs[i], 0);
+  const x1 = sum(num, early), n1 = sum(den, early), x2 = sum(num, late), n2 = sum(den, late);
+  /* How many DIFFERENT items a half's readings were of: the board at the first
+     reading, plus what started before each later one. Never more than the
+     readings themselves. */
+  const seen = (at, n) => Math.min(n, den[at[0]] + at.slice(1).reduce((s, i) => s + (arrivals[i] || 0), 0));
+  const e1 = perReading ? seen(early, n1) : n1, e2 = perReading ? seen(late, n2) : n2;
+  if (e1 < TREND_MIN_ITEMS || e2 < TREND_MIN_ITEMS) return null;
+  if (perReading && h < TREND_MIN_PERIODS) return trendMove(x1 / n1, x2 / n2, 0);
+  return trendMove(x1 / n1, x2 / n2,
+    proportionZ(x1 / n1 * e1, e1, x2 / n2 * e2, e2));
+}
+/* The rank-sum of two samples as a z: positive when `b` runs larger. Average
+   ranks for ties, with the usual correction to the spread — durations are whole
+   days, so on any real team most of the sample is tied with something. */
+function rankZ(a, b) {
+  const all = a.map(v => [v, 0]).concat(b.map(v => [v, 1])).sort((x, y) => x[0] - y[0]);
+  const n = all.length, n1 = a.length, n2 = b.length;
+  let i = 0, rankB = 0, ties = 0;
+  while (i < n) {
+    let j = i;
+    while (j < n && all[j][0] === all[i][0]) j++;
+    const t = j - i;
+    ties += t * t * t - t;
+    for (let k = i; k < j; k++) if (all[k][1]) rankB += (i + j + 1) / 2;
+    i = j;
+  }
+  const sd = Math.sqrt(n1 * n2 / 12 * ((n + 1) - ties / (n * (n - 1))));
+  return sd ? (rankB - n2 * (n2 + 1) / 2 - n1 * n2 / 2) / sd : 0;
+}
+/* A percentile over the items of each half; `pools[k]` is period k's durations. */
+function tailTrend(pools, idx, p) {
+  const { h, early, late } = splitHalves(idx);
+  if (h < 1) return null;
+  const a = [].concat(...early.map(i => pools[i] || []));
+  const b = [].concat(...late.map(i => pools[i] || []));
+  if (a.length < TREND_MIN_ITEMS || b.length < TREND_MIN_ITEMS) return null;
+  const line = percentileOf(a.concat(b), p);
+  const over = xs => xs.filter(v => v > line).length;
+  /* Whichever of the two is surer IN THE DIRECTION THE FIGURE MOVED. trendMove
+     refuses a z that disagrees with the change, so a rank-sum saying "longer"
+     beside a percentile that fell cannot be called either way. */
+  const was = percentileOf(a, p), now = percentileOf(b, p);
+  const dir = Math.sign(now - was);
+  const zs = [rankZ(a, b), proportionZ(over(a), a.length, over(b), b.length)]
+    .filter(z => Math.sign(z) === dir);
+  return trendMove(was, now, zs.length ? dir * Math.max(...zs.map(Math.abs)) : 0);
+}
+
 /* ── Ignoring the one item that took a year ─────────────────────────────────
    The cutoff, in days, above which a finished item's DURATION stops counting.
    Null means nothing is excluded, which is the default and the answer to every
@@ -10619,6 +10803,10 @@ function derive(rows, settings, view, stages, statuses) {
   let defectsJiraTotal = 0, defectsServiceNowTotal = 0, defectsProdTotal = 0,
       defectsPreTotal = 0, defectsUnknownTotal = 0, nonDiscTotal = 0, discTotal = 0,
       snDoneTotal = 0, carrierDoneTotal = 0;
+  /* Period by period, the raw material the half-against-half comparison pools:
+     the durations themselves and the counts behind each share, so a half can be
+     read over its ITEMS rather than over the per-period figures above. */
+  const bkCycles = [], bkLeads = [], bkUnplanned = [], bkNd = [], bkKinded = [];
 
   for (const ws of weekStarts) {
     const key = bucketKey(ws, bucket, weekStartsOn, cad);
@@ -10660,6 +10848,7 @@ function derive(rows, settings, view, stages, statuses) {
     }
     nonDiscSeries.push(nd + disc ? nd / (nd + disc) : null);
     nonDiscTotal += nd; discTotal += disc;
+    bkUnplanned.push(unplanned); bkNd.push(nd); bkKinded.push(nd + disc);
 
     /* Both durations for this bucket, taken from the rows rather than from a
        map filled earlier, so the excluded set can be consulted per item. An
@@ -10710,6 +10899,7 @@ function derive(rows, settings, view, stages, statuses) {
     p85LeadTime.push(lts.length ? percentileOf(lts, CYCLE_PERCENTILE) : null);
 
     windowLeads.push(...lts);
+    bkCycles.push(cts); bkLeads.push(lts);
 
     /* Defects raised against items completed. Null — not 0 — where nothing was
        completed: you cannot divide by an empty period, and a 0 there would
@@ -10904,6 +11094,37 @@ function derive(rows, settings, view, stages, statuses) {
      Empty when the only period is a partial one, which the two readers below
      turn into null rather than 0 — the same stance percentileOf takes. */
   const wholeThroughput = partial ? throughput.slice(0, -1) : throughput.slice();
+
+  /* ── Which way each figure is moving — see splitHalves ─────────────────────
+     STOPPED WHERE THIS LIST'S OWN DATA STOPS. On the All Teams table every row
+     is read as of one shared date, so a team whose export ends three weeks
+     early has three periods of nothing at the end of every series — and a
+     comparison that read them would call that team falling on every column for
+     a reason that is in the Data to column and nowhere in its delivery. Three
+     index lists, because the three kinds of figure are spoiled differently:
+       whole   — periods that ENDED inside the data: counts, which a part-period
+                 understates (the rule `wholeThroughput` is, moved to this
+                 list's own end);
+       covered — periods that had STARTED: shares and durations, which a
+                 part-period observes as well as a whole one;
+       read    — periods whose level was read on a day the data reaches: work
+                 in progress and aged work, where a reading taken after the
+                 export stopped is the same board, three weeks older. */
+  const trendEnd = dataEnd && dataEnd < endDate ? dataEnd : endDate;
+  const allIdx = weekStarts.map((_, k) => k);
+  const wholeIdx = allIdx.filter(k => bucketEnd(weekStarts[k], bucket, cad) <= trendEnd);
+  const coveredIdx = allIdx.filter(k => weekStarts[k] <= trendEnd);
+  const readIdx = allIdx.filter(k => evalPoints[k] <= trendEnd);
+  const trends = {
+    throughput: countTrend(throughput, wholeIdx),
+    wip: countTrend(wip, readIdx),
+    cycle: tailTrend(bkCycles, coveredIdx, CYCLE_PERCENTILE),
+    lead: tailTrend(bkLeads, coveredIdx, CYCLE_PERCENTILE),
+    /* Null over features for the reason `unplannedShare` is — see below. */
+    defects: unit === 'features' ? null : shareTrend(bkUnplanned, throughput, coveredIdx),
+    nonDisc: shareTrend(bkNd, bkKinded, coveredIdx),
+    aged: shareTrend(agedCount, wip, readIdx, started)
+  };
 
   /* The window's pooled cycle time percentiles, worked out ONCE and read by
      three things: the two summary tiles, the scatter below, and the work item
@@ -11367,6 +11588,9 @@ function derive(rows, settings, view, stages, statuses) {
     avgLeadTime, p85LeadTime, defectCreatedRate, p85CycleTime, cyclePercentile: CYCLE_PERCENTILE,
     throughputBand: [THROUGHPUT_LOW_PERCENTILE, THROUGHPUT_HIGH_PERCENTILE],
     wip, agedCount, agedShare, agedDays, ageing, cycleScatter, forecast, cfd,
+    /* The later half of the window against the earlier half, per figure — what
+       the All Teams table writes under each cell. See splitHalves. */
+    trends,
     /* The two figures the team set, returned as USED rather than as passed —
        every label that states one reads it from here, the same rule
        `workingDays` and `dayNoun` follow, so a line on a chart and the sentence
@@ -14787,16 +15011,10 @@ function forecastFill(confidence) {
 
    The trace is scale-free — normalised to its own range — so what it shows is
    SHAPE. The magnitude lives in the figure beside it, and in Per week. */
-/* The fit, over any per-bucket series. The SAME fit the charts draw, so a column
-   and the chart it echoes can never disagree about which way a team is going.
-   linearTrend returns the fitted line rather than its slope, and the change
-   across the window is the two ends of it — no second regression to drift from
-   the first. Whatever asks for a trace comes through here.
-
-   WHICH SERIES MAY HAVE A TRACE IS A JUDGEMENT, NOT AN AVAILABILITY QUESTION,
-   and this function makes it look free — so the rule lives here where the next
-   person to add one will read it. `derive` returns a per-bucket array for every
-   numeric column on the All Teams table, and only two of them are worth drawing:
+/* WHICH SERIES MAY HAVE A TRACE IS A JUDGEMENT, NOT AN AVAILABILITY QUESTION
+   (2026-09-10, and it survived the 2026-12-15 rebuild of this table around
+   trends). `derive` returns a per-bucket array for every numeric column on the
+   All Teams table, and only two of them are worth DRAWING:
 
    `throughput` and `wip` are CENSUSES. Every item on the board contributes to
    each point, so a bucket means the same thing on a team finishing four items a
@@ -14809,26 +15027,28 @@ function forecastFill(confidence) {
    40, 29, 41, 31, 33, 8 — where its WIP over the same weeks is a readable curve.
    Worse than being noisy, it would be noisy UNEVENLY: trustworthy on the busiest
    team in the table and meaningless on the quietest, with nothing on screen
-   saying which row is which. Cycle time drift is a real question and the honest
-   answer to it is a fit over pooled items, not a line joining per-bucket
-   percentiles. Do not add those three. */
-function seriesTrend(series) {
-  if (!Array.isArray(series)) return null;
-  const line = linearTrend(series);
-  const fit = line.filter(v => v != null && isFinite(v));
-  if (fit.length < 2) return null;
-  return { series, change: fit[fit.length - 1] - fit[0] };
-}
+   saying which row is which. Do not draw those three.
 
-/* FITTED THROUGH WHOLE PERIODS ONLY (2026-11-10 review). A count for a period
-   two days old is not a low count, and fitting through it made every team read
-   as falling on any export taken early in a week — thirteen weeks of 10 and a
-   Monday of 2 gave −3.0 beside an average of 10. The average has always left the
-   part-period out; this is the same rule. The trace still draws every period. */
+   WHAT THEY GOT INSTEAD, on 2026-12-15, is the answer that comment always named:
+   a reading over POOLED items. Every trend on this table — the two with a trace
+   and the four without — is the later half of the window against the earlier
+   half (see splitHalves), which is one definition where there were about to be
+   two. Until then the figure beside each trace was what a fitted line moved by
+   from end to end; a board that started the window at 90 a fortnight and ended
+   at 30 printed −59.4 beside a pace of 32.6, a true statement about a line and
+   an unreadable one about a team.
+
+   `d.trends` is where a real derive carries them. The fallback is for a bare
+   series — the suite's own shape, and any caller holding only the array — and
+   goes through the same function, so the two cannot drift. */
 function throughputTrend(d) {
   if (!d || d.empty || !Array.isArray(d.throughput)) return null;
-  const t = seriesTrend(d.partial ? d.throughput.slice(0, -1) : d.throughput);
-  return t ? { series: d.throughput, change: t.change } : null;
+  /* WHOLE PERIODS ONLY (2026-11-10 review). A count for a period two days old
+     is not a low count, and reading it made every team fall on any export taken
+     early in a week. The trace still draws every period. */
+  const t = d.trends ? d.trends.throughput
+    : countTrend(d.partial ? d.throughput.slice(0, -1) : d.throughput);
+  return t ? Object.assign({ series: d.throughput }, t) : null;
 }
 
 /* Work in progress, added 2026-09-10 — the second and, on the width arithmetic
@@ -14838,11 +15058,17 @@ function throughputTrend(d) {
    so a board filling up while Per week stays flat is a cycle time rise that has
    not landed in the percentile column yet. Every other figure in this row says
    what is true now; this pair says a fortnight early which teams are heading
-   somewhere. That is the same argument the throughput trace was added on, and
-   the only other column that can carry it honestly. */
+   somewhere.
+
+   IT STATES A CHANGE AND PASSES NO VERDICT — no "better" or "worse" under it,
+   where six other cells have one. Charles's list of what to judge (2026-12-15)
+   was throughput, cycle time, lead time, defect rate, aged work and
+   non-discretionary; a filling board is a warning about the first three and is
+   already being counted there once it lands. */
 function wipTrend(d) {
-  if (!d || d.empty) return null;
-  return seriesTrend(d.wip);
+  if (!d || d.empty || !Array.isArray(d.wip)) return null;
+  const t = d.trends ? d.trends.wip : countTrend(d.wip);
+  return t ? Object.assign({ series: d.wip }, t) : null;
 }
 
 /* A scale-free trace, drawn in `currentColor` so the theme decides the colour
@@ -14911,9 +15137,99 @@ function trendFigure(t) {
 
 function sparkCell(d) {
   const t = throughputTrend(d);
-  if (!t) return '<td class="figure">—</td>';
-  return '<td class="figure spark-cell">' + sparkSvg(t.series)
-    + '<span class="spark-val">' + trendFigure(t) + '</span></td>';
+  /* THE TRACE IS DRAWN WHENEVER THERE IS A HISTORY, AND THE READING ONLY WHEN
+     THERE IS ONE TO GIVE (2026-12-15). They were one condition while the figure
+     was a fit through the same points the trace joins. They are two now: a team
+     whose export stopped a month ago still has a shape worth seeing — it is the
+     shape that sends the reader to Data to — and has no later half to compare,
+     so it draws its trace over a dash rather than losing both. */
+  const svg = d && !d.empty ? sparkSvg(d.throughput) : '';
+  if (!t && !svg) return '<td class="figure">—</td>';
+  return '<td class="figure spark-cell">' + svg
+    + '<span class="spark-val">' + (t ? trendFigure(t) : '—') + '</span>'
+    + trendLine('throughput', t, true) + '</td>';
+}
+
+/* ── The line under a figure: which way it is moving, and whether that is good ─
+   `+13 worse`, `-1.2 pts better`, `steady`. The number is the later half of the
+   window minus the earlier half, in the column's own unit; the word is the
+   verdict. Asked for by Charles on 2026-12-15, to make the table answer "which
+   teams are improving or falling off" where it had answered "where is each team
+   today".
+
+   THE WORD IS BETTER OR WORSE, NEVER UP OR DOWN, on the five columns that have a
+   good direction — up is good for throughput and bad for the other four, so an
+   arrow would have to be translated column by column, which is the reading this
+   line exists to save. Non-discretionary has no good direction (a platform
+   team's share is high by design) and says `up` or `down`.
+
+   NOTHING HERE IS A COLOUR. "Nothing turns a colour unless the reader drew the
+   line" — and nobody typed these thresholds; they come out of each team's own
+   noise. `worse` is carried by WEIGHT and by the page's primary ink, `better` by
+   the primary ink alone, and `steady` recedes into the secondary. A reader who
+   sees no colour at all loses nothing, because there is none to lose.
+
+   "STEADY" IS A FINDING AND A DASH IS NOT ONE. Steady means the two halves were
+   compared and chance alone would move the figure that far on a team this size;
+   a dash means a half held fewer than TREND_MIN_ITEMS and nothing was compared.
+   A steady line prints NO number: `-6 steady` reads as a fall with an excuse
+   beside it, and the two figures it would be the difference of are within what
+   this team does from one month to the next anyway.
+
+   A CHANGE THAT ROUNDS TO NOTHING IS STEADY TOO, whatever the test said — on a
+   train of a thousand items a third of a day is certain and is not news, and a
+   line reading `+0 worse` would be the app arguing with its own rounding. */
+const TREND_GOOD = { throughput: 'up', cycle: 'down', lead: 'down', defects: 'down', aged: 'down' };
+/* The columns a team is ranked on when no sort is set — every column with a
+   verdict. In table order, so the count reads along the row. */
+const TREND_JUDGED = ['throughput', 'cycle', 'lead', 'aged', 'defects'];
+/* How a change is printed, per figure: a share moves in POINTS, to the decimals
+   its own column prints, so the line can never contradict the cell above it. */
+const TREND_UNIT = { throughput: 'num', wip: 'num', cycle: 'days', lead: 'days',
+                     defects: 'pts1', nonDisc: 'pts0', aged: 'pts0' };
+function trendAmount(key, change) {
+  const u = TREND_UNIT[key];
+  const a = Math.abs(change);
+  /* A duration is printed the way its column prints one — `numRank`, so whole
+     days carry no ".0" and a working-day half still shows its tenth. */
+  return u === 'pts1' ? (a * 100).toFixed(1) : u === 'pts0' ? String(Math.round(a * 100))
+    : u === 'days' ? numRank(Math.round(a * 10) / 10) : num1(a);
+}
+/* What the screen says about one figure: null when nothing was compared. */
+function trendRead(key, t) {
+  if (!t) return null;
+  const amount = trendAmount(key, t.change);
+  const state = Number(amount) === 0 ? 'steady' : t.state;
+  const good = TREND_GOOD[key];
+  const word = state === 'steady' ? 'steady'
+    : !good ? state
+    : state === good ? 'better' : 'worse';
+  const sign = Number(amount) === 0 ? '' : (t.change > 0 ? '+' : '-');
+  return { word, state, amount: sign + amount + (/^pts/.test(TREND_UNIT[key]) ? ' pts' : '') };
+}
+/* How many of the judged figures are getting worse on this derive — the order
+   the table takes when nobody has asked for one. */
+function trendWorseCount(d) {
+  if (!d || d.empty || !d.trends) return 0;
+  return TREND_JUDGED.reduce((n, k) => {
+    const r = trendRead(k, d.trends[k]);
+    return n + (r && r.word === 'worse' ? 1 : 0);
+  }, 0);
+}
+/* `wordOnly` is the Throughput trend cell, whose signed figure is already on the
+   line above, beside the trace — printing it twice in one cell would be two
+   numbers to check against each other. */
+function trendLine(key, t, wordOnly) {
+  const r = trendRead(key, t);
+  if (!r) return '<span class="trend-line is-none">—</span>';
+  return '<span class="trend-line is-' + r.word + '">'
+    + (wordOnly || r.word === 'steady' ? ''
+        : '<span class="trend-num">' + escapeHtml(r.amount) + '</span> ')
+    + '<span class="trend-word">' + r.word + '</span></span>';
+}
+/* An ordinary figure cell with its line under it. */
+function trendCell(key, d, valueHtml) {
+  return '<td class="figure">' + valueHtml + trendLine(key, d.trends && d.trends[key]) + '</td>';
 }
 
 /* ── The trace inside the In progress cell ───────────────────────────────────
@@ -14944,9 +15260,12 @@ function sparkCell(d) {
    the figure cannot differ between the two branches. */
 function wipCell(d, countHtml) {
   const t = wipTrend(d);
-  if (!t) return '<td class="figure">' + countHtml + '</td>';
+  /* Trace and reading part company here as they do in sparkCell, and for the
+     same reason — see there. */
+  const svg = d && !d.empty ? sparkSvg(d.wip) : '';
+  if (!t && !svg) return '<td class="figure">' + countHtml + '</td>';
   return '<td class="figure spark-cell">'
-    + '<span class="spark-level">' + countHtml + '</span>' + sparkSvg(t.series)
+    + '<span class="spark-level">' + countHtml + '</span>' + svg
     /* `.spark-delta`, NOT `.spark-val`, and the two classes look the same on
        screen on purpose — they differ in one place, `cellText`, which strips
        this one from the export. The column's export cell has to stay the plain
@@ -14961,7 +15280,7 @@ function wipCell(d, countHtml) {
        aria-hidden trace keeps its text equivalent. Only the export drops it —
        which is the opposite of the throughput column's problem, where the
        figure exists BECAUSE the export would otherwise be empty. */
-    + '<span class="spark-delta">' + trendFigure(t) + '</span></td>';
+    + '<span class="spark-delta">' + (t ? trendFigure(t) : '') + '</span></td>';
 }
 
 /* `partial` is passed only for a series of COUNTS (throughput), where an
@@ -16746,7 +17065,7 @@ const METRIC_HELP = {
        circle on that header row would also have cost 40px the cell has just
        spent on the trace. */
     ['On the All Teams table the In progress cell carries this same history as a small trace, '
-      + 'with the figure beside it saying what the fitted line moved by across the window — so ',
+      + 'with the figure beside it saying how far the later half of the window sits from the earlier half — so ',
       b('+3.2 is a board that has filled by about three items'), '. The trace is normalised to '
       + 'its own range, like the throughput one next to it, so what it shows is the shape; the '
       + 'count in front of it is the level, and the trace ends on that count.'],
@@ -16827,20 +17146,28 @@ const METRIC_HELP = {
       + 'because the scale is yours and the figures are your team’s.'],
   ] },
   teamTrend: { title: 'Throughput Trend', body: [
-    ['Which way this team’s throughput has been going across the window on screen — the '
-      + 'same fitted line the chart above draws, one per team. ', b('The figure is what that '
-      + 'line rises or falls by'), ' from one end of the window to the other, in items per '
-      + 'bucket.'],
-    ['The trace is the actual weekly counts, normalised to their own range, so what it shows '
-      + 'is ', b('the shape'), '. Two teams with identical traces can be delivering at very '
-      + 'different rates — Per week beside it is the magnitude.'],
-    ['This is the column for the question the rest of the table cannot answer. ', b('Every '
-      + 'other figure here is a snapshot'), ', so a team halfway down a decline reads exactly '
-      + 'like a team that was always that slow. Sort by it to put the steepest fallers at the '
-      + 'top.'],
-    [b('Check Data to before reading a fall as a slowdown'), ': a team whose export stopped '
-      + 'three weeks ago has a trace that falls away to nothing for exactly the same reason '
-      + 'it has a stale date, and that is a reporting problem rather than a delivery one.'],
+    ['Which way this team’s throughput is going across the window on screen. ', b('The figure '
+      + 'is the later half of the window minus the earlier half'), ' — the average count per '
+      + 'bucket in each — and the word under it says whether that is better, worse or steady.'],
+    ['The trace is the actual counts, bucket by bucket, normalised to their own range, so what '
+      + 'it shows is ', b('the shape'), '. Two teams with identical traces can be delivering at '
+      + 'very different rates — the Per column beside it is the magnitude.'],
+    [b('The same comparison sits under five other columns'), ': both percentile times, the '
+      + 'average aged share, the defect rate and the non-discretionary share. Each half is read '
+      + 'the way the column itself is — a percentile over every item finished in that half, a '
+      + 'share as a total over a total — never an average of the buckets.'],
+    [b('Steady is a finding, not a gap.'), ' It means the two halves differ by no more than '
+      + 'chance would move them on a team that size, so a team finishing three items a bucket '
+      + 'has to move a long way before it is called anything else, and a busy one does not. '
+      + 'A dash means a half held fewer than five items and nothing was compared.'],
+    ['Better and worse are about direction only: more finished, shorter times, a smaller aged '
+      + 'share, fewer defects. ', b('Non-discretionary says up or down'), ', because no '
+      + 'direction of it is good for every team, and In progress states its change without a '
+      + 'word.'],
+    [b('A team behind on its data is compared over the buckets it has'), ' — the comparison '
+      + 'stops where that team’s export stops, so a stale export is not read as a slowdown. '
+      + 'The trace still runs to the shared date, which is why it can fall away to nothing '
+      + 'beside a word that says steady; Data to is the column that explains it.'],
   ] },
   trainThroughput: { title: 'Throughput Across Every Team', body: [
     ['What pace is the whole train delivering at, week by week? The same count the dashboard '
@@ -19290,9 +19617,12 @@ function teamColumns(train) {
        be until there were two of them. A boolean would have left the renderer
        asking "which kind of spark cell is this" of a property that says yes. */
     { key: 'trend', label: 'Throughput trend', spark: 'throughput', desc: false, help: 'teamTrend',
+      /* `trend: 'throughput'` is NOT set here: `spark` already sends this cell
+         to sparkCell, which writes its own line under the trace. */
       get: (d) => { const t = throughputTrend(d); return t ? t.change : null; },
       fmt: (v) => or(v, num1) },
     { key: 'p85', label: train.cyclePercentile + 'th ' + cycle.toLowerCase(), desc: true,
+      trend: 'cycle',
       get: (d) => d.summary.p85CycleTime, fmt: (v) => or(v, numRank) },
     /* IMMEDIATELY BESIDE THE CYCLE TIME PERCENTILE, and the adjacency is the
        whole reason this column exists rather than a placement preference. The
@@ -19316,6 +19646,7 @@ function teamColumns(train) {
        measured at 1100, 1265 and 1500 with long team names and a renamed cycle
        time label. */
     { key: 'leadP85', label: train.cyclePercentile + 'th lead time', desc: true,
+      trend: 'lead',
       get: (d) => d.summary.p85LeadTime, fmt: (v) => or(v, numRank) },
     /* THE TRACE IS IN THIS CELL AND THE SORT IS STILL THE COUNT — see wipCell
        for both halves of that. `get` is untouched, so a saved sort on `wip` from
@@ -19350,7 +19681,10 @@ function teamColumns(train) {
 
        The sort key is untouched, so a sort saved on `agedPct` before today still
        means what it did, on a figure that has moved under it. */
-    { key: 'agedPct', label: 'Avg aged %', desc: true,
+    /* THE AGED TREND IS UNDER THIS CELL AND NOT UNDER THE COUNT (2026-12-15):
+       it is the pooled share of each half, which is this column's figure cut in
+       two. Under `Aged` it would sit below a count it is not the change of. */
+    { key: 'agedPct', label: 'Avg aged %', desc: true, trend: 'aged',
       get: (d) => d.summary.agedShareAvg, fmt: (v) => or(v, pct0) },
     /* NO UNIT GUARD HERE, and that is the point rather than an omission:
        `unplannedShare` is null over features at source, so `or` renders this
@@ -19360,7 +19694,7 @@ function teamColumns(train) {
        heading beside it, and the sort could be resting on the one that left.
        The note under the table says why the cells are empty; see
        #allTeamsNote in renderAllTeams. */
-    { key: 'defects', label: defect + ' rate', desc: true,
+    { key: 'defects', label: defect + ' rate', desc: true, trend: 'defects',
       get: (d) => d.summary.unplannedShare, fmt: (v) => or(v, pct1) },
     /* NON-DISCRETIONARY (2026-09-15) — the share of a team's finished work that
        carried a Type of Work and was Non-Discretionary, pooled over the window.
@@ -19375,7 +19709,7 @@ function teamColumns(train) {
        53px into a sideways scroll at a 1100px window and gave the header a third
        line at 1265, because a header cell's min-content is its longest word.
        "Non-disc. %" costs neither — 1030px at 1100, a 56px header at 1265. */
-    { key: 'nonDisc', label: 'Non-disc. %', desc: true,
+    { key: 'nonDisc', label: 'Non-disc. %', desc: true, trend: 'nonDisc',
       get: (d) => d.summary.nonDiscShare, fmt: (v) => or(v, pct0) },
     /* Ascending on the first press: the interesting end is the OLDEST export,
        which is the earliest date, which is the opposite of every column beside
@@ -19847,6 +20181,13 @@ function renderAllTeams() {
        and down here it is a screen away. */
     'Aged is the count open on ' + prettyDate(train.endDate)
       + '; Avg aged % is the share over every ' + train.bucketNoun + ' of the window.' +
+    /* WHAT THE EXPORT LEAVES OUT (2026-12-15). Copy and CSV read the rendered
+       table and drop the line under each figure, so the columns stay numbers —
+       and a reader who presses CSV with `worse` on screen is owed the sentence
+       that says it will not be in the file. A changed figure must be shown; a
+       dropped one must be said. */
+    '<br>Copy and CSV carry the figures and the throughput change, not the '
+      + 'better, worse or steady under them.' +
     /* WHY ONE COLUMN IS ALL DASHES. Said only in the feature view, where the
        column is empty for a reason nobody can read off the screen. In the item
        view the same cells can be empty because a team finished nothing, which
@@ -19899,7 +20240,17 @@ function renderAllTeams() {
      in both places. Pressing a column heading is asking for a different order,
      and gets it: the grouping is a default, not a constraint. */
   const artOrder = new Map(groupTeamsByArt(inScope, state.arts).map((t, i) => [t.id, i]));
-  let rows = all.rows.slice().sort((a, b) => artOrder.get(a.id) - artOrder.get(b.id));
+  /* AND AHEAD OF THAT, SINCE 2026-12-15: the teams getting worse on the most
+     figures come first. Decided with Charles, who asked for the table to show
+     "at a glance which teams are improving or falling off" — and the default
+     order is the one glance everybody takes. It reverses the rule that stood
+     here ("until they press a heading, a team should be where they expect to
+     find it") only as far as it has to: the count is the ONLY thing ranked, so
+     every team with nothing getting worse is still in the picker's order, and a
+     table where nothing is getting worse is exactly the table it was. The hint
+     above the table says so, because an order nobody chose has to be named. */
+  let rows = all.rows.slice().sort((a, b) =>
+    (trendWorseCount(b.d) - trendWorseCount(a.d)) || (artOrder.get(a.id) - artOrder.get(b.id)));
   if (sortCol) {
     /* Nulls last whichever way the column runs. A team with no data in this
        window has not got the shortest cycle time in the train, and letting it
@@ -19983,6 +20334,7 @@ function renderAllTeams() {
        differently. */
     if (c.spark === 'throughput') return sparkCell(r.d);
     if (c.spark === 'wip') return wipCell(r.d, escapeHtml(c.fmt(c.get(r.d))));
+    if (c.trend) return trendCell(c.trend, r.d, escapeHtml(c.fmt(c.get(r.d))));
     return figure(escapeHtml(c.fmt(c.get(r.d))));
   };
 
@@ -20018,6 +20370,7 @@ function renderAllTeams() {
     + '</td>' + cols.slice(1).map(c =>
     c.spark === 'throughput' ? sparkCell(train)
       : c.spark === 'wip' ? wipCell(train, escapeHtml(c.fmt(c.get(train))))
+      : c.trend ? trendCell(c.trend, train, escapeHtml(c.fmt(c.get(train))))
       : '<td class="figure">' + escapeHtml(c.key === 'dataEnd' ? prettyDate(train.endDate)
         : c.fmt(c.get(train))) + '</td>').join('') + '</tr></tfoot>';
 
@@ -25614,10 +25967,16 @@ function todayLocalISO() {
    exactly the number that column has always exported. Note the asymmetry with
    `.spark-val` in the Throughput trend column, which is NOT stripped and must
    never be: it is the only figure in that cell, and stripping it would leave
-   that column of the file empty. */
+   that column of the file empty.
+
+   `.trend-line` (2026-12-15) IS STRIPPED FOR THE SAME REASON AS THE DELTA: it is
+   the line under a figure — `+13 worse` — and left in, every column that has
+   one would reach the file as "47 +13 worse", text, in the columns somebody
+   exported to add up. The file is the figures; the screen is where the reading
+   of them is. The Throughput trend column still exports its signed change. */
 function cellText(cell) {
   const copy = cell.cloneNode(true);
-  copy.querySelectorAll('[aria-hidden="true"], .sr-only, .tile-help, .team-art, .spark-delta')
+  copy.querySelectorAll('[aria-hidden="true"], .sr-only, .tile-help, .team-art, .spark-delta, .trend-line')
     .forEach(el => el.remove());
   return copy.textContent.replace(/\s+/g, ' ').trim();
 }
@@ -27371,6 +27730,12 @@ const DEMO_TEAMS = [
   { name: 'Team Bare Export', seed: 5150, dated: false, stale: 9, artPredictability: 0,
     weeks: 16, perWeek: [2, 4], cycle: [2, 7], tailChance: 0.08, tail: [10, 18],
     wait: [0, 0], wip: [2, 6, 16],
+    /* THE TEAM GETTING BETTER — see driftDays. It is the newer team, and what a
+       newer team does is settle: everything it finished more than seven weeks
+       ago took six days longer than what it finishes now, so at the default
+       three months its cycle time cell reads `better` and at one month it reads
+       `steady`, which is also true. */
+    drift: { until: 7, days: 6 },
     types: ['Story', 'Story', 'Story', 'Story', 'Story',
             'Task', 'Task', 'Task', 'Spike', 'Bug'] },
   /* TEAM SUPPORT DESK (2026-09-15) — the team the incidents switch is for. Most
@@ -27382,6 +27747,12 @@ const DEMO_TEAMS = [
   { name: 'Team Support Desk', seed: 4242, dated: true, key: 'SUP',
     weeks: 16, perWeek: [5, 8], cycle: [1, 3], tailChance: 0.03, tail: [5, 9],
     wait: [0, 2], wip: [1, 2, 4, 9],
+    /* THE TEAM GETTING WORSE — see driftDays. A support queue backing up: for
+       the last six weeks every ticket has taken three days longer, so both of
+       its duration cells read `worse` at the default window and the table's
+       default order puts it first. Still the fastest team on the page, which is
+       the point of a trend — a level cannot say this and a trend can. */
+    drift: { since: 6, days: 3 },
     incidentsAsDefects: 0,
     types: ['Bug', 'Bug', 'Bug', 'Bug', 'Task', 'Task', 'Task', 'Story', 'Spike', 'Bug'],
     workFields: {
@@ -27581,13 +27952,36 @@ function demoPaste(profile) {
                   + (wf && wf.bug ? '\tCustom field (Bug Type)' : '')
                   + (wf && wf.kind ? '\tCustom field (Type of Work)' : ''))];
 
+  /* ── A team that is CHANGING (2026-12-15) ─────────────────────────────────
+     Every profile above describes a team that is the same team in week one as
+     in week forty, and until the All Teams table grew a trend under each figure
+     that was all the demo needed. A table of four rows reading `steady` in
+     every cell is a demo of nothing — so two teams move, one each way:
+
+       `drift: { since: N, days: D }`  every item finished in the last N weeks
+                                       took D days longer — a team slowing down;
+       `drift: { until: N, days: D }`  every item finished MORE than N weeks ago
+                                       took D days longer — a team that has
+                                       since settled in.
+
+     ADDED TO THE DRAW, NEVER A DRAW OF ITS OWN, the rule every field since the
+     issue key has followed here: the sequence is seeded, so a team without a
+     drift is byte-for-byte the team it was. Only the start moves — and the
+     created date with it — so throughput is untouched and what changes is the
+     two durations. */
+  const driftDays = (w) => {
+    const d = profile.drift;
+    if (!d) return 0;
+    return (d.since != null ? w <= d.since : w > d.until) ? d.days : 0;
+  };
+
   for (let w = profile.weeks; w >= 1; w--) {
     const n = between(profile.perWeek[0], profile.perWeek[1]);
     for (let i = 0; i < n; i++) {
       const done = -(w * 7) + between(0, 6);
-      const cycle = rnd() < profile.tailChance
+      const cycle = (rnd() < profile.tailChance
         ? between(profile.tail[0], profile.tail[1])
-        : between(profile.cycle[0], profile.cycle[1]);
+        : between(profile.cycle[0], profile.cycle[1])) + driftDays(w);
       const start = done - cycle;
       const created = iso(start - between(profile.wait[0], profile.wait[1]));
       const parent = parentFor();

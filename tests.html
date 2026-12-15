@@ -412,8 +412,9 @@ function ok(cond, name, msg) { record(!!cond, name, msg); }
    Support Desk in the demo to 4242, and the Scorecard's Distribution card to 4254.
    The plot areas as wells, the tile rows as cards (2026-10-31, theme pack rule
    21) took it from 4495 to 4542. The 2026-11-10 review (figures, boundaries, on
-   screen, keyboard) took it from 4584 to 4659. */
-const EXPECTED = 4650;
+   screen, keyboard) took it from 4584 to 4659. The All Teams trend readings
+   (2026-12-15) took it to 4719. */
+const EXPECTED = 4700;
 
 /* HTML comments explain things by naming them — including the very elements
    these assertions look for, and one of those notes lives in a <style> block a
@@ -12306,7 +12307,7 @@ group('ARTs — the grouping, and the boundary it crosses');
      of that bucket's completions — a handful of items on most teams — so a trace
      on them would be a picket fence, and unevenly so: readable on the busiest
      row and noise on the quietest, with nothing on screen saying which. This is
-     the guard that makes adding a fourth a deliberate act. See seriesTrend. */
+     the guard that makes adding a fourth a deliberate act. See throughputTrend. */
   {
     /* Over EVERY row, not the first: a team with nothing in the window draws no
        trace at all, and which row that is depends on the sort the suite arrived
@@ -14618,18 +14619,25 @@ group('ARTs — the grouping, and the boundary it crosses');
     const falling = [9, 8, 6, 5, 3, 1];
     const flat    = [4, 4, 4, 4, 4, 4];
 
-    /* The fit is the SAME one the chart above draws — linearTrend — so the
-       column and the chart can never disagree about which way a train is going.
-       If this ever needs its own regression, that is the bug. */
+    /* THE LATER HALF AGAINST THE EARLIER HALF since 2026-12-15, the one
+       definition every trend on this table now shares. It was the chart's own
+       fitted line until then — see the comment above throughputTrend for the
+       -59.4 beside a pace of 32.6 that retired it. */
     const change = (vals) => win.throughputTrend({ throughput: vals }).change;
     ok(change(rising) > 0, 'a rising series reads positive', change(rising));
     ok(change(falling) < 0, 'a falling series reads negative', change(falling));
     ok(Math.abs(change(flat)) < 1e-9, 'a flat series reads as no change', change(flat));
-    /* End to end across the window, not per bucket: 1→6 over six points is a
-       fitted rise of 5, which is the number a reader can check against the
-       trace beside it. */
-    ok(Math.abs(change(rising) - 5) < 1e-9, 'the figure is the fitted line end to end',
-       change(rising));
+    /* 1,2,3 against 4,5,6: a mean of 2 and a mean of 5. Two figures a reader
+       can find on the dashboard's own chart, which a fitted line's two ends
+       never were. */
+    ok(Math.abs(change(rising) - 3) < 1e-9,
+       'the figure is the later half’s mean minus the earlier half’s', change(rising));
+    /* An odd run drops its MIDDLE period, so the halves are the same length. */
+    ok(Math.abs(change([1, 2, 99, 4, 5]) - 3) < 1e-9,
+       'and with an odd number of periods the middle one sits out', change([1, 2, 99, 4, 5]));
+    /* The part-period is not a low count — the 2026-11-10 rule, kept. */
+    ok(Math.abs(win.throughputTrend({ throughput: [4, 4, 4, 4, 1], partial: {} }).change) < 1e-9,
+       'a part-period at the end is left out of the comparison, as it always was');
 
     is(win.throughputTrend({ empty: true }), null, 'a team with no data in the window has no trend');
     is(win.throughputTrend({ throughput: [3] }), null, 'and neither has one bucket');
@@ -14671,13 +14679,13 @@ group('ARTs — the grouping, and the boundary it crosses');
       box.innerHTML = '<tr>' + win.sparkCell({ throughput: vals }) + '</tr>';
       return TD.cellText(box.rows[0].cells[0]);
     };
-    is(valOf(falling), '-8.0', 'a falling trend writes an ASCII minus, not a typographic one');
-    is(valOf(rising), '+5.0', 'a rising one carries its sign explicitly');
+    is(valOf(falling), '-4.7', 'a falling trend writes an ASCII minus, not a typographic one');
+    is(valOf(rising), '+3.0', 'a rising one carries its sign explicitly');
     is(valOf(flat), '0.0', 'and a flat run is a plain zero rather than a ± nothing can parse');
     ok(!/[\u2212\u00b1]/.test(valOf(falling) + valOf(rising) + valOf(flat)),
        'no character a spreadsheet would refuse to read as a number');
     /* End to end: the whole point is that the exported column is arithmetic. */
-    is(TD.toCsv([['Trend'], [valOf(falling)], [valOf(rising)]]), 'Trend\r\n-8.0\r\n+5.0',
+    is(TD.toCsv([['Trend'], [valOf(falling)], [valOf(rising)]]), 'Trend\r\n-4.7\r\n+3.0',
        'so the CSV guard lets both signs straight through');
   }
 
@@ -14696,11 +14704,11 @@ group('ARTs — the grouping, and the boundary it crosses');
     const rising  = [1, 2, 3, 4, 5, 6];
     const falling = [9, 8, 6, 5, 3, 1];
 
-    /* THE SAME FIT AS THE COLUMN NEXT DOOR, through the same function — one
-       regression for the whole table. If wipTrend ever grows its own, the two
-       traces can disagree about a team and neither will say so. */
-    is(win.seriesTrend(rising).change, win.throughputTrend({ throughput: rising }).change,
-       'the WIP trace is fitted by the same function as the throughput one');
+    /* THE SAME COMPARISON AS THE COLUMN NEXT DOOR, through the same function —
+       one definition for the whole table. If wipTrend ever grows its own, the
+       two figures can disagree about a team and neither will say so. */
+    is(win.wipTrend({ wip: rising }).change, win.throughputTrend({ throughput: rising }).change,
+       'the WIP change is read by the same function as the throughput one');
     ok(win.wipTrend({ wip: rising }).change > 0, 'a filling board reads positive');
     ok(win.wipTrend({ wip: falling }).change < 0, 'a draining one reads negative');
     is(win.wipTrend({ empty: true }), null, 'a team with no data in the window has no trace');
@@ -14718,8 +14726,8 @@ group('ARTs — the grouping, and the boundary it crosses');
     const full = cellOf(rising, '55');
     is(full.querySelector('.spark-level').textContent, '55', 'the count is in the cell');
     ok(full.querySelector('svg.spark'), 'with its trace beside it');
-    is(full.querySelector('.spark-delta').textContent, '+5.0',
-       'and the change the fit moved by, signed and in ASCII like the column next door');
+    is(full.querySelector('.spark-delta').textContent, '+3.0',
+       'and the change between the two halves, signed and in ASCII like the column next door');
     ok(full.querySelector('svg.spark').getAttribute('aria-hidden') === 'true',
        'the trace is hidden from assistive tech, like the one in the column next door');
     /* Both figures are ORDINARY VISIBLE TEXT, which is what gives the hidden
@@ -14727,7 +14735,7 @@ group('ARTs — the grouping, and the boundary it crosses');
        what a screen reader reaches is the count and the change, in that order. */
     ok(!full.querySelector('.sr-only, [aria-hidden="true"]:not(svg)'),
        'and neither figure is hidden from it in turn');
-    is(full.textContent, '55+5.0',
+    is(full.textContent, '55+3.0',
        'so the cell’s own text is the count then the change — the trace contributes none');
 
     /* TOO FEW BUCKETS IS AN ORDINARY STATE, not a fault — a team one week into
@@ -14755,8 +14763,214 @@ group('ARTs — the grouping, and the boundary it crosses');
        pass just as happily if sparkCell returned an empty string. */
     const trendBox = win.document.createElement('table');
     trendBox.innerHTML = '<tr>' + win.sparkCell({ throughput: rising }) + '</tr>';
-    is(TD.cellText(trendBox.rows[0].cells[0]), '+5.0',
+    is(TD.cellText(trendBox.rows[0].cells[0]), '+3.0',
        'while the Throughput trend column still exports its figure — that cell has no other');
+  }
+
+  group('All Teams — which way each figure is moving');
+
+  /* Added 2026-12-15, when Charles asked for this table to show "at a glance
+     which teams are improving or falling off". Every trend on it is one
+     comparison — the later half of the window against the earlier half, each
+     half read over its own pooled items — and a change is only called better or
+     worse when it is more than chance would move it ON A TEAM THAT SIZE. These
+     pin the halves, the pooling, the noise rule, the wording and the export. */
+  {
+    /* ── The noise rule is per team, which is the whole reason it exists ─────
+       The 2026-09-10 rule refused these columns a trace because the noise is
+       UNEVEN: readable on the busiest row, meaningless on the quietest, with
+       nothing on screen saying which. A fixed dead band repeats that. The same
+       one-third fall is a finding at thirty a week and is not one at three. */
+    is(win.countTrend([30, 30, 30, 30, 20, 20, 20, 20]).state, 'down',
+       'a busy team dropping by a third is called');
+    is(win.countTrend([3, 3, 3, 3, 2, 2, 2, 2]).state, 'steady',
+       'and a quiet team dropping by the same third is not — three against two is a week');
+    ok(Math.abs(win.countTrend([3, 3, 3, 3, 2, 2, 2, 2]).change + 1) < 1e-9,
+       'though its change is still worked out, for the column that prints it');
+    is(win.countTrend([4, 4, 4, 4, 4, 4]).state, 'steady', 'a flat run is steady');
+    is(win.countTrend([5, 9]).state, 'steady',
+       'one period a side is a difference and not a comparison — never called');
+    is(win.countTrend([5]), null, 'and one period is nothing at all');
+
+    /* ── A share is POOLED per half, never a mean of its periods ─────────────
+       One of one, then none of ninety-nine: the half is 1 in 100. Meaned it
+       would be 50%. */
+    const sh = win.shareTrend([1, 0, 30, 30], [1, 99, 50, 50], [0, 1, 2, 3]);
+    ok(Math.abs(sh.early - 0.01) < 1e-9, 'a half’s share is its total over its total', sh.early);
+    ok(Math.abs(sh.late - 0.6) < 1e-9, 'in both halves', sh.late);
+    is(sh.state, 'up', 'and one in a hundred against sixty in a hundred is called');
+    is(win.shareTrend([1, 1], [2, 2], [0, 1]), null,
+       'fewer than five items in a half is no reading at all — a dash, not "steady"');
+    is(win.shareTrend([1, 1, 2, 2], [10, 10, 10, 10], [0, 1, 2, 3]).state, 'steady',
+       'two in twenty against four in twenty is within chance');
+    /* A LEVEL is the same items read again and again. Nine open and three of
+       them aged, read at six period ends, is not fifty-four observations. */
+    const board = (aged) => [aged, aged, aged, aged, aged, aged];
+    const none = [0, 0, 0, 0, 0, 0];
+    is(win.shareTrend([1, 1, 1, 3, 3, 3], board(9), [0, 1, 2, 3, 4, 5], none).state, 'steady',
+       'an aged share is weighed by the ITEMS it was read off, not by how many times it was read');
+    is(win.shareTrend([1, 1, 1, 3, 3, 3], board(9), [0, 1, 2, 3, 4, 5]).state, 'up',
+       'which is the difference — the same sums counted per reading would have been called');
+
+    /* ── A percentile is over the items of each half ─────────────────────────
+       And it asks two questions, because the first draft asked one and called
+       a fourfold slowdown steady. */
+    const fast = [2, 3, 3, 4, 4, 5, 5, 6, 6, 7], slow = fast.map(v => v + 20);
+    const tail = win.tailTrend([fast, [], slow, []], [0, 1, 2, 3], 85);
+    is([tail.early, tail.late], [6, 26], 'each half’s own 85th percentile, pooled across its periods');
+    is(tail.state, 'up', 'and a team whose every item took three weeks longer is called');
+    /* THE DEMO'S TEAM LONG TAIL, in miniature: one item in six takes a month,
+       all year. Its percentile sits on the edge of the tail, so it reads 8 in
+       one half and 30 in the next for no reason at all. That is the picket
+       fence, and it has to read steady. */
+    const lumpyA = [3, 4, 5, 6, 7, 8, 3, 4, 5, 30], lumpyB = [3, 4, 5, 6, 7, 8, 3, 4, 30, 31];
+    const flip = win.tailTrend([lumpyA, lumpyB], [0, 1], 85);
+    ok(flip.late - flip.early > 20, 'the fixture really does flip the percentile', [flip.early, flip.late]);
+    is(flip.state, 'steady', 'and a percentile that flips on one item is steady, whatever its size');
+    is(win.tailTrend([[1, 2, 3, 4], fast], [0, 1], 85), null,
+       'fewer than five durations in a half is no reading');
+    ok(win.rankZ(fast, slow) > 3 && win.rankZ(slow, fast) < -3 && win.rankZ(fast, fast) === 0,
+       'the rank-sum is signed towards the later sample and zero for a tie');
+
+    /* ── What the screen says ───────────────────────────────────────────────
+       BETTER OR WORSE, never up or down, wherever a direction is good. */
+    const up = { early: 10, late: 23, change: 13, state: 'up' };
+    const down = { early: 23, late: 10, change: -13, state: 'down' };
+    is([win.trendRead('throughput', up).word, win.trendRead('throughput', down).word],
+       ['better', 'worse'], 'more finished is better');
+    for (const k of ['cycle', 'lead', 'aged', 'defects'])
+      is([win.trendRead(k, up).word, win.trendRead(k, down).word], ['worse', 'better'],
+         k + ': a rise is worse and a fall is better');
+    is([win.trendRead('nonDisc', up).word, win.trendRead('nonDisc', down).word], ['up', 'down'],
+       'non-discretionary has no good direction and says which way it went');
+    is(win.trendRead('cycle', up).amount, '+13', 'whole days carry no decimal');
+    is(win.trendRead('defects', { change: -0.012, state: 'down' }).amount, '-1.2 pts',
+       'a share moves in points, to the decimals its own column prints');
+    is(win.trendRead('aged', { change: 0.118, state: 'up' }).amount, '+12 pts', 'whole points for a whole-percent column');
+    is(win.trendRead('aged', { change: 0.004, state: 'up' }).word, 'steady',
+       'a change that rounds to nothing is steady, whatever the test said');
+    is(win.trendRead('cycle', null), null, 'and nothing compared is nothing said');
+    /* Five figures carry a verdict — the six Charles listed, less the one with
+       no good direction. Counted through the function the default order uses,
+       with every figure moving the way that is bad for it. */
+    is(win.trendWorseCount({ trends: { throughput: down, cycle: up, lead: up, aged: up,
+                                        defects: up, nonDisc: up, wip: up } }), 5,
+       'five figures can be getting worse; non-discretionary and In progress are never counted');
+    is(win.trendWorseCount({ trends: { throughput: up, cycle: down, nonDisc: up } }), 0,
+       'and a team getting better on everything it is judged on counts none');
+
+    const lineOf = (key, t, wordOnly) => {
+      const box = win.document.createElement('div');
+      box.innerHTML = win.trendLine(key, t, wordOnly);
+      return box.firstChild;
+    };
+    is(lineOf('cycle', up).textContent, '+13 worse', 'the line is the change and the verdict');
+    ok(lineOf('cycle', up).classList.contains('is-worse'), 'classed for the one weight the table bolds');
+    is(lineOf('cycle', { change: 2, state: 'steady' }).textContent, 'steady',
+       'a steady line prints no number — "+2 steady" reads as a rise with an excuse');
+    is(lineOf('cycle', null).textContent, '—', 'and nothing compared is a dash');
+    is(lineOf('throughput', up, true).textContent, 'better',
+       'the Throughput trend cell takes the word alone — its figure is already beside the trace');
+    /* NOTHING TURNS A COLOUR. The rule is "unless the reader drew the line",
+       and nobody typed these thresholds. Read off the stripped source: every
+       declaration under a .trend-line selector, and none may name a status token. */
+    const trendCss = (stripComments(APP_SRC).match(/\.trend-line[^{]*\{[^}]*\}/g) || []).join(' ');
+    ok(trendCss.length > 100 && !/--(ok|warn|err|serious|series)/.test(trendCss),
+       'the verdict is carried by weight and ink, never by a status colour', trendCss.slice(0, 80));
+
+    /* ── The export keeps its numbers ───────────────────────────────────────*/
+    const cellBox = win.document.createElement('table');
+    cellBox.innerHTML = '<tr>' + win.trendCell('cycle', { trends: { cycle: up } }, '47') + '</tr>';
+    is(cellBox.rows[0].cells[0].textContent, '47+13 worse', 'on screen: the figure, then its reading');
+    is(TD.cellText(cellBox.rows[0].cells[0]), '47',
+       'in the file: the figure alone, so the column is still arithmetic');
+
+    /* ── A TEAM BEHIND ON ITS DATA IS NOT A TEAM SLOWING DOWN ───────────────
+       Four a week for eight weeks, then the export stops. Read as of a date
+       four weeks later — which is what All Teams does to every row — the old
+       fitted line fell off a cliff. The comparison stops where the data does. */
+    const stale = [];
+    for (let w = 0; w < 8; w++) for (let i = 0; i < 4; i++)
+      stale.push({ completed: D(2015, 1, 5 + w * 7 + i), started: D(2015, 1, 3 + w * 7 + i),
+                   created: null, type: 'Story' });
+    const S0 = win.TDState.normalizeSettings({});
+    const behind = TD.derive(stale, S0,
+      { filterValue: '', months: 'all', bucket: 'week', asOf: D(2015, 3, 28) });
+    ok(behind.throughput.slice(-3).every(v => v === 0), 'the fixture really does end in empty weeks',
+       behind.throughput);
+    is(behind.trends.throughput.state, 'steady', 'and its throughput is steady, not falling');
+    ok(Math.abs(behind.trends.throughput.change) < 1e-9, 'by exactly nothing', behind.trends.throughput.change);
+    is(win.trendWorseCount(behind), 0, 'so a stale export does not rank a team as getting worse');
+    is(TD.derive(stale, S0, { filterValue: '', months: 'all', bucket: 'week', unit: 'features' })
+         .trends.defects, null,
+       'and over features there is no defect trend, for the reason there is no defect rate');
+
+    /* ── THE DEMO REACHES IT, both ways ─────────────────────────────────────
+       A feature the sample data cannot show is a feature nobody Charles shares
+       a link with will find. Two teams move: Team Support Desk is slowing and
+       Team Bare Export has settled in. The other two are the same teams all
+       year and read steady, which is the third word. */
+    plant({ teams: [], settings: {} });
+    const moving = loadDemo();
+    const mAll = win.deriveTeams(moving, S0,
+      { filterValue: '', months: '3', bucket: 'week', forecastMode: 'off' });
+    const wordOf = (name, key) => {
+      const r = mAll.rows.find(x => x.name === name);
+      const t = win.trendRead(key, r.d.trends[key]);
+      return t && t.word;
+    };
+    is([wordOf('Team Support Desk', 'cycle'), wordOf('Team Support Desk', 'lead')], ['worse', 'worse'],
+       'the demo has a team getting worse, on both of its durations');
+    is(wordOf('Team Bare Export', 'cycle'), 'better', 'and one getting better');
+    is(wordOf('Team Bare Export', 'lead'), null,
+       'whose lead time has no reading — its export carries no created dates');
+    is(['throughput', 'cycle', 'lead'].map(k => wordOf('Team Healthy Flow', k)),
+       ['steady', 'steady', 'steady'], 'and the healthy board is steady, the third word');
+    is(wordOf('Team Long Tail', 'cycle'), 'steady',
+       'Team Long Tail’s tail is the same tail all year — a long percentile is a level, not a trend');
+    is(mAll.rows.map(r => win.trendWorseCount(r.d)), [0, 0, 0, 2],
+       'so exactly one team is getting worse, on two figures');
+
+    /* ── THE DEFAULT ORDER puts that team first ─────────────────────────────
+       Read off the rendered table with no sort set. Everybody else keeps the
+       picker's order, which is what the table used before it had a ranking. */
+    win.renderAll();
+    win.document.getElementById('tab-allteams').click();
+    const monthsSel = win.document.getElementById('monthsSel');
+    const monthsWas = monthsSel.value;
+    const pickMonths = (v) => { monthsSel.value = v;
+      monthsSel.dispatchEvent(new win.Event('change', { bubbles: true })); };
+    pickMonths('3');
+    const bodyRows = () => [...win.document.querySelectorAll('#allTeamsTable tbody tr')];
+    if (!win.document.querySelector('#allTeamsTable thead th[aria-sort]')) {
+      is(bodyRows().map(tr => tr.cells[0].querySelector('.team-open').textContent),
+         ['Team Support Desk', 'Team Healthy Flow', 'Team Long Tail', 'Team Bare Export'],
+         'with no sort set, the team getting worse on the most figures is first '
+         + 'and the rest are in the picker’s order');
+    } else {
+      ok(true, 'a sort is set from an earlier group, so the default order is not on screen');
+    }
+    const tbl = win.document.getElementById('allTeamsTable');
+    is(tbl.querySelectorAll('tbody .trend-line.is-worse').length, 2,
+       'two cells in the body say worse');
+    ok(tbl.querySelector('tbody .trend-line.is-better') && tbl.querySelector('tbody .trend-line.is-steady')
+       && tbl.querySelector('tbody .trend-line.is-none'),
+       'and better, steady and the dash are all on screen beside them');
+    ok(tbl.querySelectorAll('tfoot .trend-line').length >= 6,
+       'the train row carries the same line under each of its figures');
+    is(win.getComputedStyle(tbl.querySelector('tbody td.figure')).verticalAlign, 'top',
+       'every figure in a row sits on the first line, with the readings hanging under them');
+    ok(/later half of the window/.test(tbl.closest('.card').querySelector('p.hint').textContent)
+       && /listed first/.test(tbl.closest('.card').querySelector('p.hint').textContent),
+       'the hint over the table says what the line is and names the order nobody chose');
+    ok(/Copy and CSV/.test(win.document.getElementById('allTeamsNote').textContent),
+       'and the note under it says the export leaves the verdicts out');
+    pickMonths(monthsWas);
+
+    /* Back to the slate the groups after this one were written against. */
+    plant({ teams: [{ id: 'z1', name: 'Back',
+      rows: [{ c: '2015-01-21', s: '2015-01-19', t: 'Story' }] }], settings: {} });
+    win.renderAll();
   }
 
   group('package.json — the manifest Dependabot scans');
